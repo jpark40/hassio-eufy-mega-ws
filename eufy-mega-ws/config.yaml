@@ -2,7 +2,7 @@ name: Eufy Security WS Mega Bridge
 description: >-
   Schema-21 WebSocket bridge for the Home Assistant Eufy Security integration,
   with Eufy Mega v6 login/push support and resilient push-event snapshots.
-version: "3.1.0-mega.1"
+version: "3.1.0-mega.2"
 slug: eufy_mega_ws
 url: https://github.com/jpark40/hassio-eufy-mega-ws
 init: false

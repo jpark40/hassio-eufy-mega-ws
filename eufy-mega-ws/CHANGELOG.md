@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0-mega.2 — 2026-08-28
+
+- Fixed add-on startup when the optional `stations` list is empty.
+- Read structured options from the Supervisor as a single JSON object so empty and
+  multi-entry lists are handled correctly.
+- Preserved explicit `false` values for invitation acceptance and snapshot caching.
+
 ## 3.1.0-mega.1 — 2026-08-22
 
 - Built the unmodified `eufy-security-ws` 3.1.0 tag with WebSocket schema 21.
