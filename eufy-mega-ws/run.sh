@@ -24,32 +24,71 @@ if bashio::config.true 'ipv4first'; then
     IPV4_FIRST_NODE_OPTION="--dns-result-order=ipv4first"
 fi
 
-OPTIONS_JSON="$(bashio::app.config)"
+OPTIONS_JSON="$(bashio::addon.config)"
 
 if ! JSON_STRING="$(jq -e '
-    (
+    def decode_json_string:
+      . as $value
+      | if type == "string" then
+          try fromjson catch $value
+        else
+          .
+        end;
+
+    def station_list:
+      decode_json_string
+      | if . == null or . == "" then
+          []
+        elif type == "array" then
+          map(decode_json_string)
+        elif type == "object" then
+          [.]
+        else
+          error("stations must be a list of station objects")
+        end;
+
+    . as $options
+    | (($options.stations // []) | station_list) as $stations
+    | (
       {
-        username: .username,
-        password: .password,
+        username: $options.username,
+        password: $options.password,
         persistentDir: "/data",
-        country: (.country // "US"),
-        eventDurationSeconds: (.event_duration // 10),
-        pollingIntervalMinutes: (.polling_interval // 10),
+        country: ($options.country // "US"),
+        eventDurationSeconds: ($options.event_duration // 10),
+        pollingIntervalMinutes: ($options.polling_interval // 10),
         acceptInvitations: (
-          if .accept_invitations == null then true else .accept_invitations end
+          if $options.accept_invitations == null then
+            true
+          else
+            $options.accept_invitations
+          end
         ),
         snapshotCache: (
-          if .snapshot_cache == null then true else .snapshot_cache end
+          if $options.snapshot_cache == null then
+            true
+          else
+            $options.snapshot_cache
+          end
         ),
         enableEmbeddedPKCS1Support: true
       }
-      + (if ((.trusted_device_name // "") | length) > 0 then {
-          trustedDeviceName: .trusted_device_name
+      + (if (($options.trusted_device_name // "") | length) > 0 then {
+          trustedDeviceName: $options.trusted_device_name
         } else {} end)
-      + (if ((.stations // []) | length) > 0 then {
+      + (if ($stations | length) > 0 then {
           stationIPAddresses: (
-            .stations
-            | map({key: .serial_number, value: .ip_address})
+            $stations
+            | map(
+                if type != "object" then
+                  error("each stations entry must be an object")
+                elif (.serial_number | type) != "string"
+                  or (.ip_address | type) != "string" then
+                  error("each stations entry must contain serial_number and ip_address strings")
+                else
+                  {key: .serial_number, value: .ip_address}
+                end
+              )
             | from_entries
           )
         } else {} end)

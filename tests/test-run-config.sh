@@ -16,8 +16,10 @@ run_case() {
     (
         TEST_OPTIONS_JSON="$options_json"
 
-        # Return the complete object exactly as bashio::app.config does in the add-on.
-        function bashio::app.config() {
+        # Return the complete object exactly as Bashio 0.17's add-on API does.
+        # Deliberately do not mock bashio::app.config; the base image does not
+        # provide that newer namespace.
+        function bashio::addon.config() {
             printf '%s' "$TEST_OPTIONS_JSON"
         }
 
@@ -121,4 +123,28 @@ run_case \
       and .stationIPAddresses.T8030ABC == "192.168.1.10"
       and .stationIPAddresses.T8030XYZ == "192.168.1.11"
       and (.stationIPAddresses | length) == 2
+    '
+
+ENCODED_STATIONS_OPTIONS='{
+  "username": "test@example.com",
+  "password": "secret",
+  "country": "US",
+  "port": 3000,
+  "polling_interval": 5,
+  "accept_invitations": true,
+  "debug": false,
+  "ipv4first": false,
+  "event_duration": 10,
+  "snapshot_cache": true,
+  "stations": [
+    "{\"serial_number\":\"T8030STR\",\"ip_address\":\"192.168.1.12\"}"
+  ]
+}'
+
+run_case \
+    "encoded-stations" \
+    "$ENCODED_STATIONS_OPTIONS" \
+    '
+      .stationIPAddresses.T8030STR == "192.168.1.12"
+      and (.stationIPAddresses | length) == 1
     '

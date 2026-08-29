@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0-mega.3 — 2026-08-28
+
+- Restored compatibility with the Bashio 0.17 API bundled in the Home Assistant
+  3.23 base image by using `bashio::addon.config`.
+- Accepted both station objects and JSON-encoded station objects while producing
+  the server's `stationIPAddresses` map.
+- Added regression coverage for the bundled Bashio namespace and encoded station
+  entries.
+
 ## 3.1.0-mega.2 — 2026-08-28
 
 - Fixed add-on startup when the optional `stations` list is empty.
