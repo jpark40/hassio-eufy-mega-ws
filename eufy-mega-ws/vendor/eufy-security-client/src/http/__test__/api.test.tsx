@@ -1,5 +1,6 @@
 import { HTTPApi } from "../api";
 import { InvalidCountryCodeError } from "../../error";
+import { ResponseErrorCode } from "../types";
 
 jest.mock("../../logging", () => ({
     rootHTTPLogger: { error: jest.fn(), debug: jest.fn(), info: jest.fn(), warn: jest.fn() },
@@ -120,6 +121,55 @@ describe("HTTPApi", () => {
             // Should not emit connect again since already connected
             expect(connectHandler).not.toHaveBeenCalled();
         });
+        it("should wait for legacy 2FA challenge handling before login resolves", async () => {
+            const api = await HTTPApi.initialize("US", "test@test.com", "password123");
+            (api as any).requestEufyCloud = {
+                defaults: { options: { merge: jest.fn() } },
+            };
+            jest.spyOn(api, "request").mockResolvedValue({
+                status: 200,
+                statusText: "OK",
+                data: {
+                    code: ResponseErrorCode.CODE_NEED_VERIFY_CODE,
+                    msg: "need validate code",
+                    data: {
+                        auth_token: "provisional-token",
+                        token_expires_at: Math.floor(Date.now() / 1000) + 3600,
+                    },
+                },
+            });
+
+            let markChallengeStarted: () => void = () => undefined;
+            const challengeStarted = new Promise<void>((resolve) => {
+                markChallengeStarted = resolve;
+            });
+            let releaseChallenge: (result: boolean) => void = () => undefined;
+            const challengeGate = new Promise<boolean>((resolve) => {
+                releaseChallenge = resolve;
+            });
+            jest.spyOn(api, "sendVerifyCode").mockImplementation(() => {
+                markChallengeStarted();
+                return challengeGate;
+            });
+
+            const tfaHandler = jest.fn();
+            api.on("tfa request", tfaHandler);
+            let loginSettled = false;
+            const loginPromise = api.login({ force: true }).then(() => {
+                loginSettled = true;
+            });
+
+            await challengeStarted;
+            await Promise.resolve();
+            expect(loginSettled).toBe(false);
+            expect(tfaHandler).not.toHaveBeenCalled();
+
+            releaseChallenge(true);
+            await loginPromise;
+            expect(loginSettled).toBe(true);
+            expect(tfaHandler).toHaveBeenCalledTimes(1);
+        });
+
     });
 
     describe("push event images", () => {

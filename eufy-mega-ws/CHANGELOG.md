@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0-mega.4 — 2026-08-29
+
+- Waited for the legacy email-code request to finish before evaluating the
+  hybrid connection state, preventing an empty camera inventory after Mega
+  authentication succeeds.
+- Added regression coverage for asynchronous legacy 2FA challenge ordering.
+
 ## 3.1.0-mega.3 — 2026-08-28
 
 - Restored compatibility with the Bashio 0.17 API bundled in the Home Assistant

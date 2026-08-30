@@ -577,7 +577,7 @@ export class HTTPApi extends TypedEmitter<HTTPApiEvents> {
             if (result.code == ResponseErrorCode.CODE_OK) {
               this.loginCompleted(result.data);
             } else if (result.code == ResponseErrorCode.CODE_NEED_VERIFY_CODE) {
-              this.loginVerifyCode(result.data);
+              await this.loginVerifyCode(result.data);
             } else if (
               result.code == ResponseErrorCode.LOGIN_NEED_CAPTCHA ||
               result.code == ResponseErrorCode.LOGIN_CAPTCHA_ERROR

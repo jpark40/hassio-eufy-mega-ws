@@ -35,9 +35,11 @@ stations:
 
 ## First start and 2FA
 
-The transitional client authenticates Mega v6 first and legacy second. Either backend can request
-its own email verification code or captcha. Complete the prompt from the Home Assistant Eufy
-Security integration, then allow up to 30 seconds for discovery.
+The transitional client authenticates Mega v6 first and legacy second. On a fresh account session,
+expect two separate Home Assistant reauthentication prompts and two separate email codes: one for
+Mega, followed by one for the legacy inventory API. Use the newest code for each prompt, keep the
+add-on running between them, then allow up to 30 seconds for discovery. Either backend can also
+request a captcha.
 
 ## Home Assistant integration
 
@@ -64,8 +66,8 @@ want event images stored on disk.
 - `4404 get identity error` once, followed by a retry and successful registration: expected recovery.
 - Repeated `4404` after the single retry: the session/region is being rejected; restart once and
   complete a new Mega login prompt if offered.
-- `No houses/stations/devices found`: the account no longer has legacy inventory access. The public
-  v6 bridge cannot restore unpublished inventory endpoints.
+- `No houses/stations/devices found` after both email codes were accepted: the account may no longer
+  have legacy inventory access. The public v6 bridge cannot restore unpublished inventory endpoints.
 - Push connects but no event arrives: confirm the dedicated account receives that camera's
   notifications in Eufy's app and try `ipv4first: true` if FCM connection errors appear.
 - Snapshot retries exhaust: enable debug temporarily, trigger a fresh event, and verify the push
