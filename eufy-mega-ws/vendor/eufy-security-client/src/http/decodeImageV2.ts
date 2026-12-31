@@ -124,6 +124,9 @@ const SIZE_LADDER: Array<[number, number]> = [
 ];
 const SUBSAMPLINGS: ChromaSubsampling[] = ["4:2:0", "4:4:4", "4:2:2"];
 
+/** Let pending I/O (e.g. WebSocket pings) run between CPU-heavy trial decodes. */
+const yieldToEventLoop = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
 /**
  * Decode a v2 blob WITHOUT knowing its dimensions, by brute-forcing the size
  * ladder and using `jpeg-js` (an optional, pure-JS, dynamically-imported
@@ -166,6 +169,7 @@ export async function decodeV2ImageAuto(data: Buffer): Promise<{
   for (const subsampling of SUBSAMPLINGS) {
     let filled: { jpeg: Buffer; width: number; height: number; img: DecodedImage } | null = null;
     for (const [w, h] of SIZE_LADDER) {
+      await yieldToEventLoop();
       const jpeg = Buffer.concat([buildJpegPrefix(w, h, subsampling), tail]);
       let img: DecodedImage;
       try {
@@ -238,6 +242,7 @@ export async function decodeV2ImageAuto(data: Buffer): Promise<{
     const lo = Math.max(mcw * 4, Math.round((best.width * 0.75) / mcw) * mcw);
     const hi = Math.round((best.width * 1.25) / mcw) * mcw;
     for (let w = lo; w <= hi; w += mcw) {
+      await yieldToEventLoop();
       const h = Math.min(2000, Math.max(mch * 2, Math.round(area / w / mch) * mch));
       const img = decodeAt(w, h);
       if (!img) continue;
@@ -261,6 +266,7 @@ export async function decodeV2ImageAuto(data: Buffer): Promise<{
     let hiH = HCAP;
     let maxHm = 1;
     while (loH <= hiH) {
+      await yieldToEventLoop();
       const mid = (loH + hiH) >> 1;
       if (decodeAt(width, mid * mch)) {
         maxHm = mid;
